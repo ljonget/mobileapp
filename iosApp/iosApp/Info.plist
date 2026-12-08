@@ -183,6 +183,7 @@
 		<string>bluetooth-peripheral</string>
 		<string>remote-notification</string>
 		<string>audio</string>
+		<string>location</string>
 	</array>
 	<key>UILaunchScreen</key>
 	<dict>
