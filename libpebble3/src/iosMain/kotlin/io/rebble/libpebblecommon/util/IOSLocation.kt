@@ -19,6 +19,8 @@ internal class IOSLocation(
 
     init {
         locationManager.delegate = this
+        locationManager.allowsBackgroundLocationUpdates = true
+        locationManager.pausesLocationUpdatesAutomatically = false
     }
 
     fun start() {
