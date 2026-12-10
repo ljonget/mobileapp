@@ -65,9 +65,40 @@ jobs:
           swift --version
           sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
       - name: Use dummy google-services json
-        run: mv androidApp/src/google-services-dummy.json androidApp/src/google-services.json
-      - name: Build
-        run: ./gradlew :composeApp:compileKotlinIosArm64 :libpebble3:linkDebugFrameworkIosArm64
+        run: |
+          cp androidApp/src/google-services-dummy.json androidApp/src/google-services.json
+          cp iosApp/iosApp/GoogleService-Info-dummy.plist iosApp/iosApp/GoogleService-Info.plist
+      - name: Build unsigned iOS app
+        run: |
+          ./gradlew podInstall \
+            :composeApp:compileKotlinIosArm64 \
+            :libpebble3:linkDebugFrameworkIosArm64
+
+          xcodebuild \
+            -workspace iosApp/iosApp.xcworkspace \
+            -scheme iosApp \
+            -configuration Debug \
+            -sdk iphoneos \
+            -derivedDataPath "$RUNNER_TEMP/ios-derived-data" \
+            CODE_SIGNING_ALLOWED=NO \
+            CODE_SIGNING_REQUIRED=NO \
+            CODE_SIGN_IDENTITY="" \
+            DEVELOPMENT_TEAM="" \
+            PROVISIONING_PROFILE_SPECIFIER="" \
+            build
+
+          APP_PATH="$(find "$RUNNER_TEMP/ios-derived-data/Build/Products/Debug-iphoneos" -maxdepth 1 -name '*.app' -print -quit)"
+          test -n "$APP_PATH"
+          mkdir -p "$RUNNER_TEMP/ipa/Payload"
+          cp -R "$APP_PATH" "$RUNNER_TEMP/ipa/Payload/"
+          (cd "$RUNNER_TEMP/ipa" && zip -qry "$GITHUB_WORKSPACE/CoreApp-unsigned.ipa" Payload)
         env:
           GITHUB_ACTOR: ${{ secrets.READ_PACKAGES_ACTOR }}
           GITHUB_TOKEN: ${{ secrets.READ_PACKAGES_TOKEN }}
+      - name: Upload unsigned iOS app
+        uses: actions/upload-artifact@v4
+        with:
+          name: CoreApp-iOS-unsigned
+          path: CoreApp-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 14
