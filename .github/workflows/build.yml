@@ -65,9 +65,12 @@ jobs:
           swift --version
           sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
       - name: Use dummy google-services json
-        run: |
-          cp androidApp/src/google-services-dummy.json androidApp/src/google-services.json
-          cp iosApp/iosApp/GoogleService-Info-dummy.plist iosApp/iosApp/GoogleService-Info.plist
+        run: mv androidApp/src/google-services-dummy.json androidApp/src/google-services.json          
+      - name: Build
+        run: ./gradlew :composeApp:compileKotlinIosArm64 :libpebble3:linkDebugFrameworkIosArm64
+        env:
+          GITHUB_ACTOR: ${{ secrets.READ_PACKAGES_ACTOR }}
+          GITHUB_TOKEN: ${{ secrets.READ_PACKAGES_TOKEN }}
       - name: Build unsigned iOS app
         run: |
           ./gradlew podInstall \
