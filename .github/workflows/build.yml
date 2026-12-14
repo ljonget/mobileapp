@@ -79,8 +79,8 @@ jobs:
           rm -rf iosApp/Pods iosApp/iosApp.xcworkspace
           ./gradlew podInstall
 
-          test -f iosApp/Pods/Local Podspecs/composeApp.podspec.json
-          test -d iosApp/Pods/FirebaseFirestoreGRPCCoreBinary/grpc.xcframework/ios-arm64
+          test -f "iosApp/Pods/Local Podspecs/composeApp.podspec.json"
+          test -d "iosApp/Pods/FirebaseFirestoreGRPCCoreBinary/grpc.xcframework/ios-arm64"
 
           # The Xcode "Set versions" phase only accepts numeric X.Y.Z tags.
           # CI tags are local-only and are not pushed to the fork.
