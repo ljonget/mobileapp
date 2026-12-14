@@ -49,6 +49,7 @@ jobs:
         uses: actions/checkout@v6
         with:
           submodules: recursive
+          fetch-depth: 0
       - name: Cache build deps
         uses: actions/cache@v6
         with:
@@ -65,7 +66,9 @@ jobs:
           swift --version
           sudo xcode-select --switch /Applications/Xcode_26.2.app/Contents/Developer
       - name: Use dummy google-services json
-        run: mv androidApp/src/google-services-dummy.json androidApp/src/google-services.json          
+        run: |
+          cp androidApp/src/google-services-dummy.json androidApp/src/google-services.json
+          cp iosApp/iosApp/GoogleService-Info-dummy.plist iosApp/iosApp/GoogleService-Info.plist
       - name: Build
         run: ./gradlew :composeApp:compileKotlinIosArm64 :libpebble3:linkDebugFrameworkIosArm64
         env:
@@ -73,15 +76,23 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.READ_PACKAGES_TOKEN }}
       - name: Build unsigned iOS app
         run: |
-          ./gradlew podInstall \
-            :composeApp:compileKotlinIosArm64 \
-            :libpebble3:linkDebugFrameworkIosArm64
+          rm -rf iosApp/Pods iosApp/iosApp.xcworkspace
+          ./gradlew podInstall
+
+          test -f iosApp/Pods/Local Podspecs/composeApp.podspec.json
+          test -d iosApp/Pods/FirebaseFirestoreGRPCCoreBinary/grpc.xcframework/ios-arm64
+
+          # The Xcode "Set versions" phase only accepts numeric X.Y.Z tags.
+          # CI tags are local-only and are not pushed to the fork.
+          git tag -l | while read -r tag; do git tag -d "$tag"; done
+          git tag "0.0.${GITHUB_RUN_NUMBER}"
 
           xcodebuild \
             -workspace iosApp/iosApp.xcworkspace \
             -scheme iosApp \
             -configuration Debug \
             -sdk iphoneos \
+            -jobs 1 \
             -derivedDataPath "$RUNNER_TEMP/ios-derived-data" \
             CODE_SIGNING_ALLOWED=NO \
             CODE_SIGNING_REQUIRED=NO \
